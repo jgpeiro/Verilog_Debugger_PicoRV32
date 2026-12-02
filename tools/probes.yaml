@@ -1,0 +1,101 @@
+# Probe description of Verilog_Debugger: the single source for the RTL wiring (rtl/dut/probe_dut.vh,
+# rtl/probe_core.vh), the analyzer firmware table (fw_la/sigtab.c) and the GUI table (gui/vdbg/signals.json).
+# Each group is 36 bits (one BSRAM word in 512 x 36 mode). A signal is
+#   [name, lsb, width, source, radix, scope, enabled, colour]
+# source "dut:<expr>"  = expression in rtl/dut/dut_top.v,  "core:<expr>" = expression in rtl/vdbg_core.v,
+#        "view"        = an alias of bits already wired by another signal of the group (no RTL).
+# radix: bin hex dec sdec ascii mnem state reg clock          colour: green yellow cyan orange red violet
+groups:
+  - name: CTL
+    signals:
+      - [resetn,          0, 1, "dut:resetn",            bin,   dut,        1, green]
+      - [trap,            1, 1, "dut:trap",              bin,   dut.cpu,    0, red]
+      - [mem_valid,       2, 1, "dut:mem_valid",         bin,   dut.cpu,    1, green]
+      - [mem_instr,       3, 1, "dut:mem_instr",         bin,   dut.cpu,    1, green]
+      - [mem_ready,       4, 1, "dut:mem_ready",         bin,   dut.cpu,    1, green]
+      - [mem_wstrb,       5, 4, "dut:mem_wstrb",         hex,   dut.cpu,    1, green]
+      - [mem_la_read,     9, 1, "dut:mem_la_read",       bin,   dut.cpu,    0, green]
+      - [mem_la_write,   10, 1, "dut:mem_la_write",      bin,   dut.cpu,    0, green]
+      - [irq_timer,      11, 1, "dut:tmr_irq",           bin,   dut.cpu,    0, orange]
+      - [rvfi_valid,     12, 1, "dut:rvfi_valid",        bin,   dut.rvfi,   1, yellow]
+      - [rvfi_trap,      13, 1, "dut:rvfi_trap",         bin,   dut.rvfi,   0, red]
+      - [rvfi_intr,      14, 1, "dut:rvfi_intr",         bin,   dut.rvfi,   0, orange]
+      - [uart_tx,        15, 1, "dut:uart_tx",           bin,   dut.uart,   1, cyan]
+      - [uart_busy,      16, 1, "dut:uart_busy",         bin,   dut.uart,   0, cyan]
+      - [uart_we,        17, 1, "dut:uart_we",           bin,   dut.uart,   0, cyan]
+      - [timer_wrap,     18, 1, "dut:tmr_wrap",          bin,   dut.timer,  0, orange]
+      - [gpio_out,       19, 4, "dut:gpio_out",          bin,   dut.gpio,   0, violet]
+      - [gpio_in,        23, 3, "dut:gpio_in",           bin,   dut.gpio,   0, violet]
+      - [sel_ram,        26, 1, "dut:sel_ram",           bin,   dut.bus,    0, green]
+      - [sel_uart,       27, 1, "dut:sel_uart",          bin,   dut.bus,    0, green]
+      - [sel_tmr,        28, 1, "dut:sel_tmr",           bin,   dut.bus,    0, green]
+      - [sel_gpio,       29, 1, "dut:sel_gpio",          bin,   dut.bus,    0, green]
+      - [dut_clk,        30, 1, "core:tick_cnt[0]",      clock, debug,      1, green]
+      - [bp_hit,         31, 1, "core:bp_hit",           bin,   debug,      0, red]
+      - [wp_hit,         32, 1, "core:wp_hit",           bin,   debug,      0, red]
+      - ["mem_wstrb[0]",  5, 1, view,                    bin,   dut.cpu,    0, green]
+      - ["mem_wstrb[1]",  6, 1, view,                    bin,   dut.cpu,    0, green]
+      - ["mem_wstrb[2]",  7, 1, view,                    bin,   dut.cpu,    0, green]
+      - ["mem_wstrb[3]",  8, 1, view,                    bin,   dut.cpu,    0, green]
+  - name: ADDR
+    signals:
+      - [mem_addr,        0, 32, "dut:mem_addr",         hex,   dut.cpu,    1, green]
+      - ["mem_addr[1:0]",   0, 2, view,                  bin,   dut.cpu,    0, green]
+      - ["mem_addr[31:28]", 28, 4, view,                 hex,   dut.cpu,    0, green]
+  - name: WDATA
+    signals:
+      - [mem_wdata,       0, 32, "dut:mem_wdata",        hex,   dut.cpu,    1, green]
+  - name: RDATA
+    signals:
+      - [mem_rdata,       0, 32, "dut:mem_rdata",        hex,   dut.cpu,    0, green]
+  - name: PC
+    signals:
+      - [pc,              0, 32, "dut:dbg_pc",           hex,   dut.cpu,    1, yellow]
+  - name: INSN
+    signals:
+      - [rvfi_insn,       0, 32, "dut:rvfi_insn",        hex,   dut.rvfi,   0, yellow]
+      - ["rvfi_insn[6:0]", 0, 7, view,                   hex,   dut.rvfi,   0, yellow]
+  - name: CORE
+    signals:
+      - [cpu_state,       0, 8, "dut:dbg_state",         state, dut.cpu,    0, cyan]
+      - [insn,            8, 7, "dut:dbg_insn_id",       mnem,  dut.cpu,    1, yellow]
+      - [rd,             15, 5, "dut:dbg_rd",            reg,   dut.cpu,    0, cyan]
+      - [rs1,            20, 5, "dut:dbg_rs1",           reg,   dut.cpu,    0, cyan]
+      - [rs2,            25, 5, "dut:dbg_rs2",           reg,   dut.cpu,    0, cyan]
+      - [irq_active,     30, 1, "dut:dbg_irq_active",    bin,   dut.cpu,    0, orange]
+      - [decoder_trigger, 31, 1, "dut:dbg_decoder_trigger", bin, dut.cpu,   0, cyan]
+      - [mem_wordsize,   32, 2, "dut:dbg_wordsize",      dec,   dut.cpu,    0, cyan]
+  - name: RD
+    signals:
+      - [rvfi_rd_wdata,   0, 32, "dut:rvfi_rd_wdata",    hex,   dut.rvfi,   0, yellow]
+      - [rvfi_rd_addr,   32, 4, "dut:rvfi_rd_addr[3:0]", reg,   dut.rvfi,   0, yellow]
+  - name: OP1
+    signals:
+      - [reg_op1,         0, 32, "dut:dbg_op1",          hex,   dut.cpu,    0, cyan]
+  - name: OP2
+    signals:
+      - [reg_op2,         0, 32, "dut:dbg_op2",          hex,   dut.cpu,    0, cyan]
+  - name: ALU
+    signals:
+      - [alu_out,         0, 32, "dut:dbg_alu",          hex,   dut.cpu,    0, cyan]
+  - name: TMR
+    signals:
+      - [timer_count,     0, 32, "dut:tmr_count",        dec,   dut.timer,  0, orange]
+      - [timer_pending,  32, 1, "dut:tmr_pending",       bin,   dut.timer,  0, orange]
+      - [timer_irq_en,   33, 1, "dut:tmr_irq_en",        bin,   dut.timer,  0, orange]
+      - [timer_en,       34, 1, "dut:tmr_en",            bin,   dut.timer,  0, orange]
+  - name: UART
+    signals:
+      - [uart_shift,      0, 10, "dut:uart_shift",       bin,   dut.uart,   0, cyan]
+      - [uart_bitcnt,    10, 4, "dut:uart_bitcnt",       dec,   dut.uart,   0, cyan]
+      - [uart_data,      14, 8, "dut:uart_data",         ascii, dut.uart,   0, cyan]
+      - [uart_baudcnt,   22, 14, "dut:uart_baudcnt",     dec,   dut.uart,   0, cyan]
+  - name: REGA
+    signals:
+      - [reg_a,           0, 32, "core:shadow_a",        hex,   debug.regs, 0, yellow]
+  - name: REGB
+    signals:
+      - [reg_b,           0, 32, "core:shadow_b",        hex,   debug.regs, 0, yellow]
+  - name: TIME
+    signals:
+      - [tick,            0, 36, "core:tick_cnt[35:0]",  dec,   debug,      0, green]

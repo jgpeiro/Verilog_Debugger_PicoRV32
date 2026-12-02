@@ -1,0 +1,4 @@
+# Yosys synthesis of the whole design for the Tang Primer 20K (GW2A-LV18PG256C8/I7)
+read_verilog -DSYNTHESIS -Irtl -Irtl/la -Irtl/dut -Irtl/dbg rtl/lib/gmux.v rtl/third_party/picorv32.v rtl/dut/picorv32_dbg.v rtl/dut/dut_top.v rtl/dbg/dbg_ctrl.v rtl/dbg/cap.v rtl/la/gpu.v rtl/la/host_uart.v rtl/la/keys.v rtl/la/ws2812.v rtl/la/la_soc.v rtl/vdbg_core.v rtl/vdbg_top.v
+synth_gowin -top vdbg_top -family gw2a -nowidelut -json build/vdbg.json
+tee -o build/synth_stat.txt stat
