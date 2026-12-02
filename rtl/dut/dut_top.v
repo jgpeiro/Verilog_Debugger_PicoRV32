@@ -223,7 +223,7 @@ module dut_uart (
       shift <= 10'h3FF;
       baudcnt <= 14'd0;
       data <= 8'd0;
-      div <= 16'd469;
+      div <= 16'd234;
     end
   end
 endmodule

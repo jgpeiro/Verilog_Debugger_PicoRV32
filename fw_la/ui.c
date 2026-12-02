@@ -137,7 +137,7 @@ static void menu(void)                  /* page menu, with the firmware version 
         g_text(162, y + 1, F_SMALL, i == page ? C_SEL : C_TXT, PAGES[i].name, ALIGN_L);
     }
     g_printf(240, 202, F_MONO, C_DIM, ALIGN_C, "Verilog_Debugger 1.0  %08X", SIGTAB_HASH);
-    g_printf(240, 215, F_MONO, C_DIM, ALIGN_C, "frame %u us (max %u)  dl %d", frame_clocks / 54, frame_max / 54, g_count());
+    g_printf(240, 215, F_MONO, C_DIM, ALIGN_C, "frame %u us (max %u)  dl %d", frame_clocks / (CLK_HZ / 1000000), frame_max / (CLK_HZ / 1000000), g_count());
     g_printf(240, 228, F_MONO, C_DIM, ALIGN_C, "host %u baud  DIP %02X", host_baud, IO(IO_DIP));
 }
 
@@ -208,7 +208,8 @@ void ui_inject(uint32_t mask, int hold) { inj_mask = mask; inj_t = hold ? 40 : 3
 
 void ui_frame(int bank, uint32_t k)
 {
-    frame++;
+    frame = IO(IO_FRAME);                       /* LCD frames (57.7 Hz): key timing in real time even when
+                                                   building a screen takes longer than one frame */
     if (frame > 30) keys(k & 7);
     if (toast_t > 0) toast_t--;
     extern int lcd_req;

@@ -5,7 +5,7 @@ vdbg.cli - command-line access to the analyzer.
   python3 -m vdbg.cli PORT lcd screen.png               the LCD as it is now (mirror of the next frame)
   python3 -m vdbg.cli PORT events                       prints events and the DUT console until Ctrl+C
 PORT: a serial port (/dev/ttyUSB1, COM5) or socket://localhost:5555 for tb_soc. --baud R switches the
-link speed first (default 2000000; DIP SW1 on the board forces 115200).
+link speed first (default 1000000; DIP SW1 on the board forces 115200).
 SPDX-License-Identifier: MIT
 """
 import argparse
@@ -21,7 +21,7 @@ def main(argv=None):
     ap.add_argument('port')
     ap.add_argument('what', choices=['cmd', 'trace', 'lcd', 'events'])
     ap.add_argument('args', nargs='*')
-    ap.add_argument('--baud', type=int, default=2000000)
+    ap.add_argument('--baud', type=int, default=1000000)
     a = ap.parse_args(argv)
     lk = Link(a.port, baud=115200, timeout=30)
     try:

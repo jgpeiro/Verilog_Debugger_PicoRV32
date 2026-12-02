@@ -3,7 +3,7 @@
  * 4-level sequencer), ring / stream pointers.  Registers: CAP window 0x5000_0000 (see doc ch. 6).
  * SPDX-License-Identifier: MIT
  *
- * Pipeline (one sample per DUT tick, fully pipelined at 54 MHz):
+ * Pipeline (one sample per DUT tick, fully pipelined at the 27 MHz system clock):
  *   c0  sample = 1: the probes (576 bits) show the DUT state after the tick
  *   c1  lane data, match-unit operands and per-group change flags are selected and registered
  *   c2  match outputs, storage decision, sequencer, lane writes, pointers

@@ -46,8 +46,8 @@ def sim():
 def link(sim):
     time.sleep(0.5)
     lk = Link(f'socket://127.0.0.1:{sim}', timeout=60)
-    # 2 Mbaud: the testbench follows the baud register, so only the firmware needs to be told
-    r = lk.cmd('baud 2000000')
+    # 1.5 Mbaud (18 clocks per bit at 27 MHz): the testbench follows the baud register
+    r = lk.cmd('baud 1500000')
     assert r.startswith('ok')
     time.sleep(0.2)
     assert lk.cmd('ping') == 'pong'

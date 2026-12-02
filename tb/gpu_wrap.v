@@ -12,6 +12,6 @@ module gpu_wrap (input wire clk, input wire rst_n, input wire bank_sel, input wi
   reg [31:0]  gd_q;
   always @(posedge clk) begin dl_q <= dl[dl_addr]; gd_q <= gd[gd_addr]; end
   gpu u_gpu (.clk(clk), .rst_n(rst_n), .dl_addr(dl_addr), .dl_data(dl_q), .gd_addr(gd_addr), .gd_data(gd_q),
-             .bank_sel(bank_sel), .bg(bg), .frame_cnt(frame_cnt), .stat_max(stat_max), .stat_over(stat_over),
+             .bank_sel(bank_sel), .bg(bg), .frame_cnt(frame_cnt), .bank_cur(), .stat_max(stat_max), .stat_over(stat_over),
              .lcd_clk(lcd_clk), .lcd_de(lcd_de), .lcd_hs(lcd_hs), .lcd_vs(lcd_vs), .lcd_rgb(lcd_rgb));
 endmodule

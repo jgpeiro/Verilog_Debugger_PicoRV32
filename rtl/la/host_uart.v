@@ -3,7 +3,7 @@
  * console FIFO that receives every byte the DUT writes to its UART.   SPDX-License-Identifier: MIT
  *   +0x00 DATA    read: [7:0] received byte, [8] valid (the read pops it); write: [7:0] into the TX FIFO
  *   +0x04 STATUS  [11:0] bytes in the RX FIFO, [27:16] free bytes in the TX FIFO (255 max), [28] RX overflow (W1C)
- *   +0x08 BAUD    [15:0] bit time in clk_sys clocks (reset 469: 115 200 baud at 54 MHz)
+ *   +0x08 BAUD    [15:0] bit time in clk_sys clocks (reset 234: 115 200 baud at 27 MHz)
  *   +0x0C CONS    [7:0] DUT byte, [8] valid (the read pops it), [9] overflow (cleared by the read)
  * Read data is valid in the clock after the access.
  */
@@ -115,7 +115,7 @@ module host_uart (
     if (sel && wr && addr == 2'd2) baud <= wdata[15:0];
     if (!rst_n) begin
       rwp <= 8'd0; rrp <= 8'd0; twp <= 6'd0; cwp <= 7'd0; crp <= 7'd0;
-      rx_ovf <= 1'b0; c_ovf <= 1'b0; baud <= 16'd469;
+      rx_ovf <= 1'b0; c_ovf <= 1'b0; baud <= 16'd234;
     end
   end
   assign activity = rbusy || tst != 2'd0;

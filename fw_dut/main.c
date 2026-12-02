@@ -63,8 +63,8 @@ int main(void)
 {
     unsigned seen = 0, seed = 1, crc = 0;
     int ok = 1;
-    puts_("Verilog_Debugger DUT, PicoRV32 RV32I+mul @ 54 MHz\r\nRAM 4 KB, timer 1 s, UART 115200\r\n\r\n");
-    TMR_PERIOD = 54000000 - 1;          /* one wrap per second at 54 MHz */
+    puts_("Verilog_Debugger DUT, PicoRV32 RV32I+mul @ 27 MHz\r\nRAM 4 KB, timer 1 s, UART 115200\r\n\r\n");
+    TMR_PERIOD = 27000000 - 1;          /* one wrap per second at 27 MHz */
     TMR_CTRL = 3;                       /* EN, IRQ_EN */
     irq_setmask(~(1u << 4));            /* unmask irq 4 only */
     for (;;) {

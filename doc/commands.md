@@ -10,7 +10,7 @@ Numbers are decimal or `0x` hex. Replies start with `ok` or `err`; events start 
 
 | Command | Effect |
 |---|---|
-| `run [div N \| hz F]` | Runs the DUT (it must be halted). `div N`: one DUT tick every N + 1 clocks of 54 MHz; `hz F`: about F ticks per second |
+| `run [div N \| hz F]` | Runs the DUT (it must be halted). `div N`: one DUT tick every N + 1 clocks of 27 MHz; `hz F`: about F ticks per second |
 | `halt` | Halts after the current tick |
 | `step clk [n]` | n DUT clock ticks, then halts |
 | `step insn [n]` | Runs until n instructions have retired, then halts |
@@ -79,7 +79,7 @@ set when the capture is armed.
 | `key s1\|s2\|s3\|s1+s2\|s1+s3\|s2+s3 [hold]` | Presses keys (hold: about 0.7 s) |
 | `lcd` | Binary mode only: the next LCD frame as display-list records (LCD frames) |
 | `console on\|off` | Text mode: DUT UART output appears in the terminal, lines prefixed with `~` |
-| `baud R` | Changes the link baud rate (115200, 1000000, 2000000); DIP SW1 forces 115200 |
+| `baud R` | Changes the link baud rate (115200 to 1500000; refused with `err baud` when 27 MHz / R is more than 2 % from a whole number, e.g. 2000000); DIP SW1 forces 115200 |
 | `ping` / `ver` / `help` | |
 
 ## Binary link

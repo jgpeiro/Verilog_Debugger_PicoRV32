@@ -72,4 +72,4 @@
 #define NLANES     8
 #define NLANES_MAX 8
 
-#define CLK_HZ     54000000u
+#define CLK_HZ     27000000u          /* system clock: CPUs, debug, capture (the renderer has 54 MHz) */

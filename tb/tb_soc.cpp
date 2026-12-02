@@ -132,7 +132,7 @@ int main(int argc, char **argv) {
   std::vector<uint32_t> hist(prof ? 65536 / 2 : 0);
 
   t = new Vvdbg_core;
-  t->clk = 0; t->rst_n = 0; t->keys_n = 7; t->dip = (uint8_t)dip; t->uart_rx = 1; t->eval();
+  t->clk = 0; t->clk_gpu = 0; t->gpu_ok = 1; t->rst_n = 0; t->keys_n = 7; t->dip = (uint8_t)dip; t->uart_rx = 1; t->eval();
   std::deque<uint8_t> rxq;
   UartRx urx; UartTx utx;
   std::string line;
@@ -140,14 +140,17 @@ int main(int argc, char **argv) {
   while (frames < nframes && !Verilated::gotFinish()) {
     if (cyc == 20) t->rst_n = 1;
     uint32_t baud = t->rootp->vdbg_core__DOT__u_la__DOT__u_uart__DOT__baud;
-    if (baud < 4) baud = 469;
+    if (baud < 4) baud = 234;
     // keys for this frame
     int km = 0;
     for (auto &h : holds) if (frames >= h.f && frames < h.f + h.n) km |= h.m;
     t->keys_n = (uint8_t)(~km & 7);
     t->uart_rx = (uint8_t)utx.step(rxq, baud);
-    t->clk = 1; t->eval();
-    t->clk = 0; t->eval();
+    // one 27 MHz system clock = two 54 MHz renderer clocks, rising edges aligned
+    t->clk = 1; t->clk_gpu = 1; t->eval();
+    t->clk_gpu = 0; t->eval();
+    t->clk = 0; t->clk_gpu = 1; t->eval();
+    t->clk_gpu = 0; t->eval();
     cyc++;
     if (getenv("BUS") && cyc < (uint64_t)atol(getenv("BUS")) && t->la_bus_xfer) printf("%llu %c %08x%s\n", (unsigned long long)cyc, t->la_bus_instr ? 'I' : 'D', t->la_bus_addr, t->la_trap ? " TRAP" : "");
     uint8_t b;
@@ -165,7 +168,9 @@ int main(int argc, char **argv) {
     if (!t->lcd_vs && plast_vs) {              // frame start
       if (py >= 272) {
         if (ppm && (every ? frames % every == 0 : frames == nframes - 1)) { char p[512]; snprintf(p, sizeof p, "%s%04d.ppm", ppm, frames); write_ppm(p); }
-        if (stats) fprintf(stderr, "frame %d: %ld clocks\n", frames, (long)(cyc - frame_cyc0));
+        if (stats) fprintf(stderr, "frame %d: %ld clocks, line max %u clocks, late lines %u\n", frames, (long)(cyc - frame_cyc0),
+                           (unsigned)t->rootp->vdbg_core__DOT__u_la__DOT__u_gpu__DOT__stat_max,
+                           (unsigned)t->rootp->vdbg_core__DOT__u_la__DOT__u_gpu__DOT__stat_over);
         frames++;
         frame_cyc0 = (long)cyc;
         if (frames == send_at && !send.empty()) for (char c : send) rxq.push_back((uint8_t)c);

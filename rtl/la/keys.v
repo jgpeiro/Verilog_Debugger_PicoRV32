@@ -4,7 +4,7 @@
  * supervisor, so s1_ok is set only after S1 has been seen released once.   SPDX-License-Identifier: MIT
  */
 `default_nettype none
-module keys #(parameter DEB = 270000) (
+module keys #(parameter DEB = 135000) (
     input  wire       clk,
     input  wire       rst_n,
     input  wire [2:0] pin_n,

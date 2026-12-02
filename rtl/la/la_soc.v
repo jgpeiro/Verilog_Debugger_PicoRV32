@@ -7,6 +7,9 @@
  * I/O: +0x00 FRAME (r) +0x04 KEYS (r) [2:0] S1..S3 [8] S1 valid  +0x08 BANK (w)  +0x0C BG (w)
  *      +0x10 GSTAT (r)  +0x14 CYCLES (r)  +0x18 RGB (w, {G,R,B})  +0x1C DIP (r)  +0x20 LCDCTL [0] backlight
  * Every slave answers in one clock; read data come from registers selected by rsel.
+ * Clocks: clk (27 MHz) for everything here except the renderer, which runs on clk_gpu (54 MHz). The display
+ * list and gdata block RAMs are written on clk and read on clk_gpu; BANK, BG, FRAME and GSTAT cross the
+ * two domains through synchronisers.
  * SPDX-License-Identifier: MIT
  */
 `default_nettype none
@@ -16,6 +19,8 @@ module la_soc #(
 ) (
     input  wire         clk,
     input  wire         rst_n,
+    input  wire         clk_gpu,
+    input  wire         gpu_ok,
     output wire         lcd_clk,
     output wire         lcd_de,
     output wire         lcd_hs,
@@ -105,8 +110,8 @@ module la_soc #(
   reg  [127:0] dl_q;
   wire [8:0]  dl_wa = mem_addr[12:4];
   wire        dl_we = acc && region == 4'd1 && wr;
+  always @(posedge clk_gpu) dl_q <= {dl3[dl_addr], dl2[dl_addr], dl1[dl_addr], dl0[dl_addr]};
   always @(posedge clk) begin
-    dl_q <= {dl3[dl_addr], dl2[dl_addr], dl1[dl_addr], dl0[dl_addr]};
     if (dl_we && mem_addr[3:2] == 2'd0) dl0[dl_wa] <= mem_wdata;
     if (dl_we && mem_addr[3:2] == 2'd1) dl1[dl_wa] <= mem_wdata;
     if (dl_we && mem_addr[3:2] == 2'd2) dl2[dl_wa] <= mem_wdata;
@@ -118,10 +123,8 @@ module la_soc #(
   (* no_rw_check *) reg [31:0] gd [0:2047];
   reg  [31:0] gd_q;
   wire        gd_we = acc && region == 4'd2 && wr;
-  always @(posedge clk) begin
-    gd_q <= gd[gd_addr];
-    if (gd_we) gd[mem_addr[12:2]] <= mem_wdata;
-  end
+  always @(posedge clk_gpu) gd_q <= gd[gd_addr];
+  always @(posedge clk) if (gd_we) gd[mem_addr[12:2]] <= mem_wdata;
 
 `ifdef VERILATOR
   // instruction fetches, for the testbench's profiler (tb_soc, PROFILE=file)
@@ -168,8 +171,9 @@ module la_soc #(
   reg  [31:0] cycles;
   reg  [31:0] io_q;
   reg  [3:0]  rsel;
-  wire [31:0] frame_cnt;
+  reg  [31:0] frame_cnt;              // frames shown with the bank the firmware selected (clk domain)
   wire [15:0] stat_max, stat_over;
+  reg  [31:0] gstat_s0, gstat_s1;
   always @(posedge clk) begin
     cycles <= cycles + 32'd1;
     mem_ready <= 1'b0;
@@ -180,7 +184,7 @@ module la_soc #(
       case (mem_addr[7:2])
         6'd0: io_q <= frame_cnt;
         6'd1: io_q <= {23'd0, s1_ok, 5'd0, kp[2:1], kp[0] & s1_ok};
-        6'd4: io_q <= {stat_over, stat_max};
+        6'd4: io_q <= gstat_s1;
         6'd5: io_q <= cycles;
         6'd7: io_q <= {27'd0, dip};
         6'd8: io_q <= {31'd0, lcd_bl};
@@ -204,11 +208,39 @@ module la_soc #(
                      (rsel == 4'd5) ? cap_rdata : (rsel == 4'd6) ? dbg_rdata : (rsel == 4'd7) ? pb_rdata :
                      (rsel == 4'd8) ? hu_rdata : 32'd0;
 
-  // ---------------- renderer ----------------
+  // ---------------- renderer (clk_gpu) and the clock-domain crossings ----------------
+  reg  [2:0]  g_rst;                     // renderer reset: released after rst_n and PLL lock
+  reg  [1:0]  g_bank;
+  reg  [15:0] g_bg0, g_bg1;              // BG changes rarely; a torn value lasts one clock at most
+  always @(posedge clk_gpu) begin
+    g_rst  <= {g_rst[1:0], rst_n & gpu_ok};
+    g_bank <= {g_bank[0], bank_sel};
+    g_bg0  <= bg;
+    g_bg1  <= g_bg0;
+  end
+  wire [31:0] g_frame;
+  wire        g_bank_l;
   gpu u_gpu (
-      .clk(clk), .rst_n(rst_n),
+      .clk(clk_gpu), .rst_n(g_rst[2]),
       .dl_addr(dl_addr), .dl_data(dl_q), .gd_addr(gd_addr), .gd_data(gd_q),
-      .bank_sel(bank_sel), .bg(bg), .frame_cnt(frame_cnt), .stat_max(stat_max), .stat_over(stat_over),
+      .bank_sel(g_bank[1]), .bg(g_bg1), .frame_cnt(g_frame), .bank_cur(g_bank_l),
+      .stat_max(stat_max), .stat_over(stat_over),
       .lcd_clk(lcd_clk), .lcd_de(lcd_de), .lcd_hs(lcd_hs), .lcd_vs(lcd_vs), .lcd_rgb(lcd_rgb));
+
+  // FRAME counts frame starts (bit 0 of the renderer's counter toggles once per frame). A frame only counts
+  // when the renderer latched the bank the firmware selected, so the firmware never draws into the bank on
+  // screen even if BANK changed in the few nanoseconds around a frame start.
+  reg [2:0] f_sync;
+  reg [1:0] b_sync;
+  reg [1:0] f_pend;
+  always @(posedge clk) begin
+    f_sync <= {f_sync[1:0], g_frame[0]};
+    b_sync <= {b_sync[0], g_bank_l};
+    f_pend <= {f_pend[0], f_sync[2] != f_sync[1]};
+    if (f_pend[1] && b_sync[1] == bank_sel) frame_cnt <= frame_cnt + 32'd1;
+    gstat_s0 <= {stat_over, stat_max};
+    gstat_s1 <= gstat_s0;
+    if (!rst_n) begin frame_cnt <= 32'd0; f_pend <= 2'd0; end
+  end
 
 endmodule

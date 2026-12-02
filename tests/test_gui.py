@@ -35,7 +35,7 @@ def gui():
     w.resize(1400, 900)
     w.show()
     w.url.setCurrentText(f'socket://127.0.0.1:{port}')
-    w.baud.setCurrentText('2000000')
+    w.baud.setCurrentText('1500000')
     w.connect_link()
     assert w.link is not None
     yield app, w

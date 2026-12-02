@@ -137,7 +137,7 @@ void host_set_baud(uint32_t b)
 
 void host_init(void)
 {
-    HU(HU_BAUD) = 469;
+    HU(HU_BAUD) = (CLK_HZ + 115200 / 2) / 115200;
     host_baud = 115200;
 }
 
@@ -176,7 +176,7 @@ static void cmd_status(void)
         T.state == ST_HALTED ? T.halt_pc : T.last_pc, T.tick, T.ret, T.div);
     out("capture %s mode %d store %d groups %d depth %d samples %u trig %d level %u", C.armed ? "armed" : C.done ? "done" : "idle",
         C.mode, C.store, C.ng, C.depth, C.n, (int)C.trig_s, C.level);
-    out("frame %u us max %u us", frame_clocks / 54, frame_max / 54);
+    out("frame %u us max %u us", frame_clocks / (CLK_HZ / 1000000), frame_max / (CLK_HZ / 1000000));
 }
 
 static int parse_value(int sig, const char *s, uint64_t *v)
@@ -408,6 +408,10 @@ static void do_cmd(char *line)
         goto syntax;
     case K_BAUD:
         if (!num(1, &a)) break;
+        {   /* the bit time is a whole number of clocks: refuse rates more than 2 % off (2000000 at 27 MHz) */
+            uint32_t d = (CLK_HZ + a / 2) / a, e = CLK_HZ / d - a;
+            if (a < 9600 || d < 8 || (int32_t)e * 50 > (int32_t)a || (int32_t)e * -50 > (int32_t)a) { out("err baud"); return; }
+        }
         out("ok %u", a);
         if (binmode) tx_frame(CH_CMD, cur_seq, buf, rbn - 1); else tx_text(rb, rbn);
         rbn = 0;

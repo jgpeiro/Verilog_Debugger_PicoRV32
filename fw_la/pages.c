@@ -305,7 +305,7 @@ static void run_draw(void)
     g_printf(228, 40, F_MONO, C_TXT, ALIGN_R, "tick %Q", T.tick);
     g_printf(228, 54, F_MONO, C_TXT, ALIGN_R, "insns %Q", T.ret);
     g_text(8, 86, F_SMALL, C_TXT, "Clock", ALIGN_L);
-    static const char *const SP[NSPEED] = {"54 MHz", "27 MHz", "1 MHz", "100 kHz", "1 kHz", "10 Hz", "1 Hz", "manual"};
+    static const char *const SP[NSPEED] = {"27 MHz", "13.5 MHz", "1 MHz", "100 kHz", "1 kHz", "10 Hz", "1 Hz", "manual"};
     for (int i = 0; i < NSPEED; i++) {
         int x = 8 + (i % 4) * 57, y = 100 + (i / 4) * 18;
         g_rect(x, y, 53, 15, 2, C_BRD);

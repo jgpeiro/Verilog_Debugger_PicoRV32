@@ -5,8 +5,10 @@
 `default_nettype none
 
 module vdbg_core (
-    input  wire        clk,
+    input  wire        clk,             // 27 MHz: everything but the renderer
     input  wire        rst_n,
+    input  wire        clk_gpu,         // 54 MHz: LCD renderer
+    input  wire        gpu_ok,          // PLL lock (asynchronous)
     output wire        lcd_clk,
     output wire        lcd_de,
     output wire        lcd_hs,
@@ -83,7 +85,7 @@ module vdbg_core (
 
   // ---------------- analyzer ----------------
   la_soc #(.RAM_WORDS(12288)) u_la (
-      .clk(clk), .rst_n(rst_n), .lcd_clk(lcd_clk), .lcd_de(lcd_de), .lcd_hs(lcd_hs), .lcd_vs(lcd_vs),
+      .clk(clk), .rst_n(rst_n), .clk_gpu(clk_gpu), .gpu_ok(gpu_ok), .lcd_clk(lcd_clk), .lcd_de(lcd_de), .lcd_hs(lcd_hs), .lcd_vs(lcd_vs),
       .lcd_rgb(lcd_rgb), .lcd_bl(lcd_bl), .keys_n(keys_n), .dip(dip), .uart_rx(uart_rx), .uart_tx(uart_tx),
       .ws_dout(ws_dout), .cons_we(cons_we), .cons_data(cons_data), .wdata(la_wdata),
       .cap_sel(cap_sel), .cap_wr(cap_wr), .cap_addr(cap_addr), .cap_rdata(cap_rdata),

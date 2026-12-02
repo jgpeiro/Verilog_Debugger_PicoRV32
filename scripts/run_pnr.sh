@@ -19,9 +19,10 @@ $YOSYS -q -l "$OUT/synth.log" -p "read_verilog -DSYNTHESIS -Irtl -Irtl/la -Irtl/
 echo "place and route ($NEXTPNR)"
 # --placer-heap-beta 0.7 spreads the cells more: with the default the legaliser fails at this utilisation
 $NEXTPNR --json "$OUT/vdbg.json" --write "$OUT/vdbg_pnr.json" --device GW2A-LV18PG256C8/I7 \
-  --vopt family=GW2A-18C --vopt cst=rtl/tangprimer20k.cst --freq 54 --placer-heap-beta 0.7 -l "$OUT/pnr.log"
+  --vopt family=GW2A-18C --vopt cst=rtl/tangprimer20k.cst --freq 27 --sdc rtl/vdbg_nextpnr.sdc --ignore-rel-clk \
+  --placer-heap-beta 0.7 -l "$OUT/pnr.log"
 gowin_pack -d GW2A-18C -o "$OUT/vdbg.fs" "$OUT/vdbg_pnr.json"
 python3 tools/fs_header.py "$OUT/vdbg.fs" Verilog_Debugger
 grep -A16 "Device utilisation" "$OUT/pnr.log" | grep -E "LUT4|DFF|ALU|BSRAM|RAM16"
-grep "Max frequency" "$OUT/pnr.log" | tail -2
+grep "Max frequency" "$OUT/pnr.log" | tail -4
 echo "bitstream: $OUT/vdbg.fs   (program: scripts/program.sh $OUT/vdbg.fs [--flash])"

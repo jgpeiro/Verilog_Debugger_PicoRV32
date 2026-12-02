@@ -1,5 +1,5 @@
 /*
- * ws2812 - one WS2812B LED: a write sends 24 bits {G, R, B}, MSB first, 1.25 us per bit at 54 MHz
+ * ws2812 - one WS2812B LED: a write sends 24 bits {G, R, B}, MSB first, 1.26 us per bit at 27 MHz
  * (T0H 0.41 us, T1H 0.80 us), then holds the line low for the reset time.   SPDX-License-Identifier: MIT
  */
 `default_nettype none
@@ -10,7 +10,7 @@ module ws2812 (
     input  wire [23:0] grb,
     output reg         dout
 );
-  localparam T = 68, T0 = 22, T1 = 43, RESET = 4000;
+  localparam T = 34, T0 = 11, T1 = 22, RESET = 2000;
   reg [23:0] sh;
   reg [4:0]  n;
   reg [11:0] c;

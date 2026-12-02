@@ -6,7 +6,7 @@
 #include "fmt.h"
 
 target_t T;
-const uint32_t SPEED_HZ[NSPEED] = {54000000, 27000000, 1000000, 100000, 1000, 10, 1, 0};
+const uint32_t SPEED_HZ[NSPEED] = {27000000, 13500000, 1000000, 100000, 1000, 10, 1, 0};
 const char *const CAUSE_NAMES[10] = {"user", "step", "bp", "wp0", "wp1", "trig", "trap", "ebreak", "runto", "reset"};
 static uint32_t ctrl_keep;              /* DUT_RESET and HALT_ON_RESET bits */
 

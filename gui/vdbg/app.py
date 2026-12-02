@@ -22,8 +22,8 @@ from .link import Link, LinkError, write_vcd
 from .model import ABI, CAUSES, SignalTable, disasm
 from .waveview import WaveView
 
-SPEEDS = [('54 MHz', 0), ('27 MHz', 1), ('1 MHz', 53), ('100 kHz', 539), ('1 kHz', 53999), ('10 Hz', 5399999),
-          ('1 Hz', 53999999)]
+SPEEDS = [('27 MHz', 0), ('13.5 MHz', 1), ('1 MHz', 26), ('100 kHz', 269), ('1 kHz', 26999), ('10 Hz', 2699999),
+          ('1 Hz', 26999999)]
 OPS = ['=', '!=', '<', '>', 'rise', 'fall', 'chg', 'off']
 MONO = QFont('Monospace', 9)
 MONO.setStyleHint(QFont.TypeWriter)
@@ -117,7 +117,7 @@ class MainWindow(QMainWindow):
         self.url.addItem('socket://localhost:5555')
         tb.addWidget(self.url)
         self.baud = QComboBox()
-        self.baud.addItems(['2000000', '1000000', '115200'])
+        self.baud.addItems(['1000000', '1500000', '115200'])
         tb.addWidget(self.baud)
         tb.addAction('Connect', self.connect_link)
         tb.addSeparator()

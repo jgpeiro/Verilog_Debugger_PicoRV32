@@ -1,5 +1,5 @@
 /*
- * gpu - display-list scan-line renderer and LCD timing (480 x 272, 9 MHz pixel clock from 54 MHz)
+ * gpu - display-list scan-line renderer and LCD timing (480 x 272, 9 MHz pixel clock from its 54 MHz clock)
  * From Sat Signal Lab; Verilog_Debugger removes IMAGE and the large font, adds the mono font, 12 x 12 icons
  * and the WAVE command (digital waveform rows from transition lists).   SPDX-License-Identifier: MIT
  *
@@ -26,8 +26,9 @@ module gpu (
     input  wire         bank_sel,       // bank to use from the next frame on
     input  wire [15:0]  bg,
     output reg  [31:0]  frame_cnt,
-    output reg  [15:0]  stat_max,       // most clocks a line needed
-    output reg  [15:0]  stat_over,      // lines that did not finish in time
+    output wire         bank_cur,       // bank shown in the current frame
+    output reg  [15:0]  stat_max /*verilator public_flat_rd*/,       // most clocks a line needed
+    output reg  [15:0]  stat_over /*verilator public_flat_rd*/,      // lines that did not finish in time
     output reg          lcd_clk,
     output reg          lcd_de,
     output reg          lcd_hs,
@@ -132,6 +133,7 @@ module gpu (
   reg  [15:0] lclk;
   reg  [3:0]  dcnt;
 
+  assign bank_cur = bank_l;
   assign dl_addr = {bank_l, (st == R_DEC) ? ci + 8'd1 : ci};
 
   wire [3:0]  q_op = dl_data[31:28];

@@ -29,7 +29,7 @@ It also covers how to build, simulate, test, program and use it.
   behind); storage every tick, on change, when match unit 3 matches, or on bus transfers.
 * **Trigger**: 4 match units (`= != < > rise fall chg`, mask), a 4-level sequencer with any boolean
   expression of the match outputs and repeat counts, optional halt at the trigger or at the end.
-* **Run control**: run at 54 MHz down to 1 Hz or manual, halt, step by clock tick or by instruction, run to
+* **Run control**: run at 27 MHz down to 1 Hz or manual, halt, step by clock tick or by instruction, run to
   tick or address, reset, unlimited breakpoints (one bit per instruction word), 2 watchpoints with value
   match, halt on trap / ebreak / trigger. Every halt happens exactly one tick after its condition, at every
   speed.
@@ -46,7 +46,8 @@ It also covers how to build, simulate, test, program and use it.
 
 ![System overview](doc/images/arch/overview.png)
 
-Everything runs in the FPGA from one 54 MHz clock:
+Everything except the LCD renderer runs from the board's 27 MHz crystal (the renderer has its own 54 MHz
+clock from the PLL):
 
 * The **DUT** (pink) is an ordinary small SoC: PicoRV32 (RV32I + multiplier), 4 KB RAM, UART, timer, GPIO
   to the four orange LEDs. Its program sorts and checksums an array in a loop and prints an uptime line
@@ -79,14 +80,18 @@ the 1.5 V bank shared with the DDR3; S1 is on 3.3 V.
 
 `rtl/vdbg_top.v` holds the PLL, the reset and the input synchronisers. `rtl/vdbg_core.v` holds everything
 else. The analyzer side (left) is always clocked. The DUT side (right) only advances when `dut_ce = 1`.
-Both share **one clock domain**, so no signal ever crosses between clocks: the debugger can read the DUT's
-state at any time, and a halt is exact to the tick.
+Both share **one clock domain** (27 MHz), so no signal crosses between them: the debugger can read the DUT's
+state at any time, and a halt is exact to the tick. Only the GPU runs on the 54 MHz PLL clock: it reads the
+display list and GPU data through dual-clock block RAM, and the bank select, background colour, frame
+counter and statistics cross between the two clocks through synchronisers.
 
 ![Clocks and reset](doc/images/arch/clocks.png)
 
-The rPLL turns 27 MHz into 54 MHz (VCO 864 MHz). The LCD pixel clock is one in six system clocks (9 MHz),
-520 x 300 clocks per frame, so 57.7 frames per second. Reset is released when the PLL reports lock, and in
-any case 0.6 ms after the clock starts. The debugger holds the DUT in reset separately (`dut_rst_n`).
+The 27 MHz crystal is the system clock. The rPLL turns it into 54 MHz (VCO 864 MHz) for the GPU only: the
+LCD pixel clock is one in six GPU clocks (9 MHz), 520 x 300 pixels per frame, so 57.7 frames per second, and
+the renderer needs up to 2 364 clocks for one LCD line (Wave page), more than the 1 560 a line has at 27 MHz.
+Reset is a power-on count of 1.2 ms on the crystal clock; the GPU leaves reset when the PLL also reports lock.
+The debugger holds the DUT in reset separately (`dut_rst_n`).
 
 ### The DUT
 
@@ -100,7 +105,7 @@ core is identical to the original. Address map of the DUT:
 |---|---|
 | `0x0000_0000` | RAM 4 KB (1024 x 32, true dual port: port A for the DUT, port B for the debugger at any time) |
 | `0x1000_0000` | UART TX, 115200 8N1 (every byte also goes to the console FIFO of the analyzer) |
-| `0x2000_0000` | timer: 32-bit counter, interrupt every second (54 M ticks) |
+| `0x2000_0000` | timer: 32-bit counter, interrupt every second (27 M ticks) |
 | `0x3000_0000` | GPIO: `out[3:0]` to LED2..LED5, `in[2:0]` from DIP SW2..SW4 |
 
 ### Run control
@@ -109,7 +114,7 @@ core is identical to the original. Address map of the DUT:
 
 The DUT is in reset, halted, running or stepping. Every halt cause goes through *halt pending*: the
 condition is seen on the tick after it happened, the DUT takes exactly one more tick, then `dut_ce` stays 0.
-Because of that, the DUT stops in the same state at 54 MHz, at 1 Hz and when stepping by hand.
+Because of that, the DUT stops in the same state at 27 MHz, at 1 Hz and when stepping by hand.
 
 ![Breakpoints, watchpoints and register shadow](doc/images/arch/bpwp.png)
 
@@ -233,7 +238,7 @@ The screenshots below come from the simulator running the real firmware on the R
 | # | Element |
 |---|---|
 | 1 | Page tabs (S1 hold: page menu) |
-| 2 | DUT state (`RUN 54MHz`, `HALT bp`, ...) and DUT tick |
+| 2 | DUT state (`RUN 27MHz`, `HALT bp`, ...) and DUT tick |
 | 3 | Zoom out / fit / in, page to start / back / forward / end |
 | 4 | Edge search left / right on the selected signal; Run (S2 + S3 run / halt, S2 one clock tick, S3 one instruction); Trig (S3 arm, S2 stop, S2 + S3 opens the Trigger page) |
 | 5 | Marker, cursor tick and marker-to-cursor delta |
@@ -250,7 +255,7 @@ The screenshots below come from the simulator running the real firmware on the R
 | ![Signals](doc/images/lcd_signals.png) | ![Trigger](doc/images/lcd_trigger.png) |
 | **Signals**: GTKWave's signal tree as check boxes, grouped by probe group. The header shows how many groups the set needs and the resulting depth; *defaults* restores the preloaded set, *ARM* starts a capture. | **Trigger**: capture mode, storage, pre-trigger part and action; the four match units (signal, operator, value, mask); the four sequence levels with their count; the state of the trace buffer. |
 | ![Run](doc/images/lcd_run.png) | ![Memory](doc/images/lcd_memory.png) |
-| **Run**: DUT state, pc, tick and retired instructions; clock speed from 54 MHz to 1 Hz or manual; step by clock, by instruction (1 or 10) or run to the cursor; halt causes; reset; breakpoints and watchpoints. | **Memory**: the DUT RAM through port B, live while the DUT runs. Bytes changed since the last halt are red; S2 + S3 edits a byte. |
+| **Run**: DUT state, pc, tick and retired instructions; clock speed from 27 MHz to 1 Hz or manual; step by clock, by instruction (1 or 10) or run to the cursor; halt causes; reset; breakpoints and watchpoints. | **Memory**: the DUT RAM through port B, live while the DUT runs. Bytes changed since the last halt are red; S2 + S3 edits a byte. |
 | ![Regs](doc/images/lcd_regs.png) | ![UART](doc/images/lcd_uart.png) |
 | **Regs**: the 32 registers with ABI names from the register shadow (changed ones in red) and a disassembly around the pc; S2 + S3 on a line toggles a breakpoint (red dot); the orange arrow marks the pc. | **UART**: the DUT's console output with the DUT time of each line; *pause on line* halts the DUT after every line it prints. |
 
@@ -310,7 +315,7 @@ registers and code, memory, breakpoints, the LCD mirror and a terminal.
 
 | Path | Content |
 |---|---|
-| `rtl/vdbg_top.v` | Board top: PLL (27 -> 54 MHz), reset, key / DIP synchronisers |
+| `rtl/vdbg_top.v` | Board top: 27 MHz system clock, PLL (54 MHz for the renderer), reset, DIP synchronisers |
 | `rtl/vdbg_core.v` | Everything else, one clock: DUT, debug control, capture, analyzer SoC |
 | `rtl/dut/` | `dut_top.v` (DUT PicoRV32, 4 KB RAM, UART, timer, GPIO), `picorv32_dbg.v` (generated: clock enable, RVFI, debug taps) |
 | `rtl/dbg/` | `dbg_ctrl.v` (ticks, halts, breakpoints, watchpoints, register shadow), `cap.v` (probe pipeline, lanes, trigger) |
@@ -340,7 +345,7 @@ Tools (same as Sat Signal Lab): Python 3 with `yowasp-yosys`, `yowasp-nextpnr-hi
 ```sh
 make fw                 # both firmwares and their RAM init files
 scripts/program.sh bitstream/vdbg.fs            # the included bitstream: SRAM; add --flash to keep it
-make bitstream          # yosys -> nextpnr -> gowin_pack: build/pnr/vdbg.fs (about 90 minutes)
+make bitstream          # yosys -> nextpnr -> gowin_pack: build/pnr/vdbg.fs (about two hours)
 scripts/update_fw.sh    # after a firmware-only change: same routing, new RAM contents
 make sim                # Verilator model of the whole chip: build/soc/tb_soc
 make test               # lockstep, renderer, system and GUI tests
@@ -391,8 +396,10 @@ python3 -m vdbg.cli /dev/ttyUSB1 trace capture.vcd      # open with GTKWave
 python3 -m vdbg.cli /dev/ttyUSB1 lcd screen.png
 ```
 
-Any terminal at 115200 baud also works (`help`); `doc/commands.md` lists every command and the binary
-frame format.
+The GUI and the CLI connect at 115200 and then switch the link to 1 Mbaud (GUI toolbar: 1000000, 1500000 or
+115200; CLI `--baud`). 2 Mbaud is not possible with the 27 MHz clock. Any terminal at 115200 baud also works
+(`help`); `doc/commands.md` lists every command and the binary frame format. `gui/link_probe.py COM5`
+prints every byte the board sends for a few text and binary commands, to check the link.
 
 **Without a board.** `build/soc/tb_soc --port 5555` runs the whole chip with the real firmware (about one
 LCD frame per second of PC time) and puts the host UART on a TCP port: `python3 -m vdbg
@@ -418,17 +425,18 @@ RAM and talks on the UART.
 
 | Resource | Used | Available | |
 |---|---|---|---|
-| LUT4 (logic, ALU and LUT-RAM sites) | 16 458 | 20 736 | 79 % |
+| LUT4 (logic, ALU and LUT-RAM sites) | 16 363 | 20 736 | 78 % |
 | ALU | 2 924 | 15 552 | 18 % |
-| DFF | 6 779 | 15 552 | 43 % |
+| DFF | 6 888 | 15 552 | 44 % |
 | LUT RAM (RAM16SDP4) | 144 | 648 | 22 % |
 | Block RAM | 46 | 46 | 100 % |
 | DSP (MULT36X36 / 18X18 / 9X9) | 2 / 5 / 10 | 12 / 48 / 96 | |
 | rPLL | 1 | 2 | (two usable in the GW2A-18C database) |
 
-nextpnr: 81.5 MHz estimated after placement, 113 MHz after routing, for a 54 MHz constraint. The placer
+nextpnr after routing: system clock 116 MHz for a 27 MHz constraint, renderer clock 141 MHz for 54 MHz
+(nextpnr 0.11.1 has no timing data for some LUT and LUT-RAM paths, so the real margin is smaller). The placer
 needs `--placer-heap-beta 0.7` (in `scripts/run_pnr.sh`): with the default spreading its legaliser gives
-up at this utilisation. A full build takes about 90 minutes with the WebAssembly tools (place and route
+up at this utilisation. A full build takes about two hours with the WebAssembly tools (place and route
 is most of it); `scripts/update_fw.sh` rebuilds the bitstream after a firmware-only change in a few
 minutes by copying the new block RAM contents into the routed netlist.
 
@@ -440,6 +448,13 @@ shadow, the breakpoint bitmap and both register files are LUT RAM.
 
 The design was made before the implementation met the GW2A-18's 46 block RAMs and 20 736 LUTs. The
 figures in this README already show the implementation. Changes:
+
+* **Clocks.** The system clock (both CPUs, debug, capture, UARTs) is the 27 MHz crystal instead of 54 MHz
+  from the PLL; only the GPU keeps 54 MHz. With everything at 54 MHz the analyzer worked in text mode but
+  sent zeros instead of the data bytes of its first binary frame and then stopped, on the board only (the
+  RTL and the synthesized netlist both simulate correctly), most likely a timing failure that the nextpnr 0.11.1
+  timing model does not see (it has no timing data for LUT1..LUT3 and the LUT-RAM inputs). The DUT runs at
+  up to 27 MHz, the fastest host link is 1.5 Mbaud.
 
 * **Memories.** Analyzer RAM 48 KB (firmware about 47 KB with 1.3 KB of stack); DUT RAM 4 KB (the DUT
   program is 1.5 KB); 8 trace lanes instead of 11 (depth 512 x floor(8 / n)); host FIFOs 256 / 64 / 128
